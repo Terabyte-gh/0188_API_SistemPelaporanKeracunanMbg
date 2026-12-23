@@ -4,7 +4,7 @@ Backend REST API berbasis **Node.js**, **Express.js**, dan **PostgreSQL** untuk 
 
 | Informasi | Keterangan |
 |---|---|
-| **Nama Mahasiswa** | Syah Jehan Wonopatih |
+| **Nama ** | Syah Jehan Wonopatih |
 | **NIM** | `20240140188` |
 | **Program Studi** | Teknologi Informasi, Fakultas Teknik, Universitas Muhammadiyah Yogyakarta |
 | **Mata Kuliah** | Pengembangan Aplikasi Mobile (PAM) |
@@ -75,27 +75,27 @@ Cakupan pengujian otomatis meliputi integritas skema 2 tabel, hashing password `
 
 ---
 
-## 4. Progress Mingguan (Pertemuan 9 – Pertemuan 16)
+## 4. Progress 
 
 Berikut adalah linimasa pengembangan proyek **Sistem Pelaporan Keracunan MBG (API)** yang direkonstruksi secara riil berdasarkan riwayat git commit (tanggal asli tanpa rekayasa):
 
-📅 **Pertemuan 9 (13 November 2026)**
+📅 **(13 November 2026)**
 - **Inisialisasi Awal Proyek Mobile**: Inisialisasi proyek Android Studio dilakukan lebih dahulu di repositori mobile `0188_SistemPelaporanKeracunanMbg`; pengembangan backend API dijadwalkan setelah spesifikasi SRS v0.4 dan rancangan skema database dikunci.
 
-📅 **Pertemuan 10 (24 – 25 November 2026)**
+📅 **(24 – 25 November 2026)**
 - **Perancangan Sistem & Penyusunan SRS v0.1 – v0.2**: Pemetaan ruang lingkup sistem, profil pengguna (Pelapor Publik & Admin), dan identifikasi kebutuhan endpoint REST API *(fase dokumentasi SRS — belum ada commit kode)*.
 
-📅 **Pertemuan 11 (26 – 27 November 2026)**
+📅 **(26 – 27 November 2026)**
 - **Finalisasi SRS v0.3 – v0.4 & Desain Skema 2 Tabel**: Penetapan final **46 Functional Requirements**, spesifikasi keamanan Bab 5.3, serta rancangan ERD dan RAT murni 2 tabel (`admin` dan `laporan`) *(fase dokumentasi SRS — belum ada commit kode)*.
 
-📅 **Pertemuan 12 – 13 (18 Desember 2026)**
+📅 **(18 Desember 2026)**
 - **Setup Proyek Express, Skema PostgreSQL 2 Tabel & Seeder Admin** ( `fd7b156` , `c38646a` , `4979841` , `1a3e674` ): Konfigurasi `.gitignore`, inisialisasi Express.js + dependensi + `.env.example`, pool PostgreSQL & migrasi idempoten `sql/init.sql` (2 tabel `admin` & `laporan` dengan FK `updated_by_admin_id` nullable), serta seeder akun admin default dengan hashing `bcryptjs`.
 - **Middleware Keamanan & 5 Endpoint Inti REST API** ( `6653ddc` , `1d5cc3f` , `d0da30a` , `fadf4fb` ): Implementasi JWT auth guard, in-memory `jti` token revocation blacklist, `Cache-Control: no-store`, sanitized error middleware, `POST /api/reports` (validasi ketat 4 field, regex no. HP, tolak waktu masa depan, sembunyikan no. HP di respons publik), `POST /api/auth/login` & `/logout`, `GET /api/admin/reports`, `PATCH /api/admin/reports/:id/status`, dan `GET /api/admin/monitoring` (`GROUP BY kota` khusus `"Laporan Baru"` & `"Diproses"`).
 - **Automated Integration Test & Penguncian Kontrak JSON** ( `4bd172f` ): Penyusunan suite pengujian Jest + Supertest terhadap `mbg_db_test` dan dokumentasi kontrak final `API_CONTRACT.md`.
 
-📅 **Pertemuan 14 – 15 (22 Desember 2026)**
+📅 **(22 Desember 2026)**
 - **Integrasi Antarmuka Android terhadap Kontrak API Terkunci**: Fokus pengerjaan berada pada implementasi Jetpack Compose Area Publik & Area Admin di repositori mobile `0188_SistemPelaporanKeracunanMbg` menggunakan kontrak JSON final dari `API_CONTRACT.md` tanpa perubahan breaking pada backend.
 
-📅 **Pertemuan 16 (24 Desember 2026)**
+📅 **(24 Desember 2026)**
 - **Dukungan Demo LAN & Seeder 10 Laporan Multi-Kota** ( `41f7da4` , `0e64e28` ): Pengaturan binding server `HOST=0.0.0.0` agar dapat diakses perangkat fisik Android melalui jaringan Wi-Fi LAN saat demo, penambahan seeder demo `src/db/seedDummyReports.js` (10 laporan lintas 4 kota: Yogyakarta, Sleman, Bantul, Kulon Progo dengan 4 Laporan Baru, 3 Diproses, 3 Selesai), serta penambahan uji integrasi Supertest untuk seeder demo (total 21/21 tes lulus).
-- **Pemisahan Repositori & Dokumentasi Akhir**: Pemisahan monorepo menjadi repositori mandiri API (`0188_API_SistemPelaporanKeracunanMbg`) sesuai ketentuan pengumpulan Tugas Akhir PAM serta penyusunan `README.md` lengkap dengan rekap progress riil Pertemuan 9–16.
+- **Pemisahan Repositori & Dokumentasi Akhir**: Pemisahan monorepo menjadi repositori mandiri API (`0188_API_SistemPelaporanKeracunanMbg`) sesuai ketentuan pengumpulan Tugas Akhir PAM serta penyusunan `README.md` lengkap dengan rekap progress.
