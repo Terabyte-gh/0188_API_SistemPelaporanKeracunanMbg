@@ -164,7 +164,8 @@ Memperbarui status laporan administratif menjadi `"Diproses"` atau `"Selesai"`, 
 }
 ```
 - Nilai valid hanya `"Diproses"` atau `"Selesai"`.
-- Transisi yang diizinkan: `"Laporan Baru"` → `"Diproses"`/`"Selesai"`, serta `"Diproses"` ↔ `"Selesai"`.
+- Transisi yang diizinkan: `"Laporan Baru"` → `"Diproses"`/`"Selesai"`, serta `"Diproses"` → `"Selesai"`.
+- `"Selesai"` adalah **status final**: setiap perubahan status berikutnya (termasuk ke `"Diproses"`) ditolak `400`. Pengecekan dilakukan atomik di dalam query `UPDATE` sehingga aman dari permintaan bersamaan.
 - Mencoba mengembalikan ke `"Laporan Baru"` atau status lain ditolak `400`.
 
 ### Response `200 OK`
@@ -188,6 +189,7 @@ Memperbarui status laporan administratif menjadi `"Diproses"` atau `"Selesai"`, 
 
 ### Response Error
 - `400 Bad Request`: ID tidak valid atau status bukan `"Diproses"` / `"Selesai"`.
+- `400 Bad Request` (laporan sudah final): `{ "success": false, "message": "Laporan berstatus Selesai sudah final dan tidak dapat diubah lagi." }`
 - `401 Unauthorized`: Token tidak ada, tidak valid, kedaluwarsa, atau sudah logout.
 - `404 Not Found`: `{ "success": false, "message": "Laporan tidak ditemukan." }`
 

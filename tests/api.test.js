@@ -7,6 +7,7 @@ const { seedDefaultAdmin } = require('../src/db/seedAdmin');
 const { seedDummyReports } = require('../src/db/seedDummyReports');
 const { clearBlacklist } = require('../src/security/tokenBlacklist');
 const { MONITORING_DISCLAIMER } = require('../src/controllers/adminReportController');
+const { FINAL_STATUS_LOCKED_MESSAGE } = require('../src/constants/reportStatus');
 
 const app = createApp();
 
@@ -319,7 +320,7 @@ describe('Sistem Pelaporan Keracunan MBG — Backend API (Tahap 1)', () => {
       expect(monRes.body.meta.disclaimer).toBe(MONITORING_DISCLAIMER);
     });
 
-    test('Tracks full lifecycle: list newest first, update Diproses <-> Selesai, Selesai excluded from monitoring but kept in admin list', async () => {
+    test('Tracks full lifecycle: list newest first, Diproses -> Selesai, Selesai excluded from monitoring but kept in admin list', async () => {
       const r1 = await request(app).post('/api/reports').send({
         nomor_telepon: '081111111111',
         nama_sekolah: 'SDN 1 Yogyakarta',
@@ -448,16 +449,8 @@ describe('Sistem Pelaporan Keracunan MBG — Backend API (Tahap 1)', () => {
       expect(report1InList.status).toBe('Selesai');
       expect(report1InList.updated_by_admin_id).toBe(1);
 
-      // 5. Transition Selesai -> Diproses is allowed per business rule
-      const patchBackToDiproses = await request(app)
-        .patch('/api/admin/reports/1/status')
-        .set('Authorization', `Bearer ${token}`)
-        .send({ status: 'Diproses' });
-      expect(patchBackToDiproses.status).toBe(200);
-      expect(patchBackToDiproses.body.data.status).toBe('Diproses');
-
-      // 6. Mark all 3 reports as Selesai -> monitoring returns empty state []
-      for (const id of [1, 2, 3]) {
+      // 5. Mark remaining reports as Selesai -> monitoring returns empty state []
+      for (const id of [2, 3]) {
         const done = await request(app)
           .patch(`/api/admin/reports/${id}/status`)
           .set('Authorization', `Bearer ${token}`)
@@ -469,6 +462,58 @@ describe('Sistem Pelaporan Keracunan MBG — Backend API (Tahap 1)', () => {
         .set('Authorization', `Bearer ${token}`);
       expect(monAllSelesai.status).toBe(200);
       expect(monAllSelesai.body.data).toEqual([]);
+    });
+
+    test('Selesai is final: any further status change is rejected 400 and the stored row stays untouched', async () => {
+      const created = await request(app).post('/api/reports').send({
+        nomor_telepon: '081234567890',
+        nama_sekolah: 'SDN 2 Bantul',
+        kota: 'Bantul',
+        waktu_kejadian: pastIso(20),
+      });
+      expect(created.status).toBe(201);
+
+      const token = await loginAsDefaultAdmin();
+
+      // Laporan Baru -> Selesai directly is still permitted
+      const done = await request(app)
+        .patch('/api/admin/reports/1/status')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ status: 'Selesai' });
+      expect(done.status).toBe(200);
+      expect(done.body.data.status).toBe('Selesai');
+      const lockedUpdatedAt = done.body.data.updated_at;
+
+      for (const target of ['Diproses', 'Selesai']) {
+        const res = await request(app)
+          .patch('/api/admin/reports/1/status')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ status: target });
+        expect(res.status).toBe(400);
+        expect(res.body).toEqual({
+          success: false,
+          message: FINAL_STATUS_LOCKED_MESSAGE,
+        });
+      }
+
+      const { rows } = await pool.query(
+        'SELECT status, updated_at FROM laporan WHERE id_laporan = 1;'
+      );
+      expect(rows[0].status).toBe('Selesai');
+      expect(rows[0].updated_at.toISOString()).toBe(lockedUpdatedAt);
+
+      // Concurrent reopen attempts must all fail; none may flip the row back
+      const concurrent = await Promise.all(
+        [1, 2, 3].map(() =>
+          request(app)
+            .patch('/api/admin/reports/1/status')
+            .set('Authorization', `Bearer ${token}`)
+            .send({ status: 'Diproses' })
+        )
+      );
+      expect(concurrent.every((r) => r.status === 400)).toBe(true);
+      const afterRace = await pool.query('SELECT status FROM laporan WHERE id_laporan = 1;');
+      expect(afterRace.rows[0].status).toBe('Selesai');
     });
 
     test('Rejects reverting to Laporan Baru, unknown statuses, invalid IDs, and missing report IDs', async () => {
