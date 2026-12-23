@@ -4,6 +4,7 @@ const env = require('../src/config/env');
 const { pool, closePool } = require('../src/db/pool');
 const { runMigrations } = require('../src/db/migrate');
 const { seedDefaultAdmin } = require('../src/db/seedAdmin');
+const { seedDummyReports } = require('../src/db/seedDummyReports');
 const { clearBlacklist } = require('../src/security/tokenBlacklist');
 const { MONITORING_DISCLAIMER } = require('../src/controllers/adminReportController');
 
@@ -505,6 +506,35 @@ describe('Sistem Pelaporan Keracunan MBG — Backend API (Tahap 1)', () => {
         .send({ status: 'Diproses' });
       expect(notFound.status).toBe(404);
       expect(notFound.body.success).toBe(false);
+    });
+
+    test('Demo seeder populates 10 reports across 4 cities (7 active in monitoring, all 10 in admin list)', async () => {
+      const summary = await seedDummyReports({ resetExisting: true });
+      expect(summary.totalInserted).toBe(10);
+      expect(summary.activeCount).toBe(7);
+      expect(summary.completedCount).toBe(3);
+
+      const token = await loginAsDefaultAdmin();
+
+      const reportsRes = await request(app)
+        .get('/api/admin/reports')
+        .set('Authorization', `Bearer ${token}`);
+      expect(reportsRes.status).toBe(200);
+      expect(reportsRes.body.data).toHaveLength(10);
+      expect(reportsRes.body.data.filter((r) => r.status === 'Laporan Baru')).toHaveLength(4);
+      expect(reportsRes.body.data.filter((r) => r.status === 'Diproses')).toHaveLength(3);
+      expect(reportsRes.body.data.filter((r) => r.status === 'Selesai')).toHaveLength(3);
+
+      const monRes = await request(app)
+        .get('/api/admin/monitoring')
+        .set('Authorization', `Bearer ${token}`);
+      expect(monRes.status).toBe(200);
+      expect(monRes.body.data).toEqual([
+        { kota: 'Yogyakarta', jumlah_laporan: 3, jumlah_laporan_baru: 2, jumlah_diproses: 1 },
+        { kota: 'Sleman', jumlah_laporan: 2, jumlah_laporan_baru: 1, jumlah_diproses: 1 },
+        { kota: 'Bantul', jumlah_laporan: 1, jumlah_laporan_baru: 1, jumlah_diproses: 0 },
+        { kota: 'Kulon Progo', jumlah_laporan: 1, jumlah_laporan_baru: 0, jumlah_diproses: 1 },
+      ]);
     });
   });
 
