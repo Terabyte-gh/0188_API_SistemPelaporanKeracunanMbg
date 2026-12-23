@@ -29,6 +29,7 @@ module.exports = {
   nodeEnv,
   isTest: nodeEnv === 'test',
   isProduction: nodeEnv === 'production',
+  host: (process.env.HOST || '0.0.0.0').trim(),
   port: Number.isNaN(parsedPort) ? 3000 : parsedPort,
   databaseUrl,
   jwtSecret,

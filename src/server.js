@@ -3,8 +3,8 @@ const createApp = require('./app');
 const { closePool } = require('./db/pool');
 
 const app = createApp();
-const server = app.listen(env.port, () => {
-  console.log(`MBG Reporting API listening on port ${env.port} (${env.nodeEnv})`);
+const server = app.listen(env.port, env.host, () => {
+  console.log(`MBG Reporting API listening on http://${env.host}:${env.port} (${env.nodeEnv})`);
 });
 
 let shuttingDown = false;
